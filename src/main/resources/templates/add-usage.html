@@ -1,0 +1,115 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PromptPulse | Record Usage</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="app">
+
+    <div th:replace="~{fragments :: sidebar('usages')}"></div>
+
+    <main class="main">
+
+        <header class="topbar">
+            <div>
+                <h1>Record Usage</h1>
+                <p class="subtitle">Add a new AI token consumption event.</p>
+            </div>
+        </header>
+
+        <section class="card" style="max-width:800px">
+
+            <h2 class="section-title">Usage information</h2>
+
+            <div class="alert alert-error"
+                 th:if="${error}"
+                 th:text="${error}">
+            </div>
+
+            <form method="post" th:action="@{/web/usages}">
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+                        <label for="engineerId">Engineer</label>
+
+                        <select id="engineerId" name="engineerId" required>
+                            <option value="">Select an engineer</option>
+
+                            <option th:each="engineer : ${engineers}"
+                                    th:value="${engineer.id}"
+                                    th:text="${engineer.fullName}">
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="modelId">AI Model</label>
+
+                        <select id="modelId" name="modelId" required>
+                            <option value="">Select a model</option>
+
+                            <option th:each="item : ${models}"
+                                    th:value="${item.id}"
+                                    th:text="${item.provider + ' - ' + item.modelName}">
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="inputTokens">Input Tokens</label>
+
+                        <input id="inputTokens"
+                               type="number"
+                               name="inputTokens"
+                               min="0"
+                               step="1"
+                               required
+                               placeholder="Example: 1500">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="outputTokens">Output Tokens</label>
+
+                        <input id="outputTokens"
+                               type="number"
+                               name="outputTokens"
+                               min="0"
+                               step="1"
+                               required
+                               placeholder="Example: 500">
+                    </div>
+
+                </div>
+
+                <div class="form-group">
+                    <label for="purpose">Purpose</label>
+
+                    <textarea id="purpose"
+                              name="purpose"
+                              maxlength="255"
+                              required
+                              placeholder="Describe the purpose of this AI usage..."></textarea>
+                </div>
+
+                <button class="btn" type="submit">
+                    Save Usage Event
+                </button>
+
+                <a class="btn btn-secondary" th:href="@{/web/usages}">
+                    Cancel
+                </a>
+
+            </form>
+        </section>
+
+        <footer class="footer">PromptPulse · Usage registration</footer>
+
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,51 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<aside th:fragment="sidebar(active)" class="sidebar">
+    <div class="brand">Prompt<span>Pulse</span></div>
+    <div class="nav-label">WORKSPACE</div>
+
+    <a class="nav-link"
+       th:classappend="${active == 'dashboard'} ? ' active' : ''"
+       th:href="@{/web/}">
+       Dashboard
+    </a>
+
+    <a class="nav-link"
+       th:classappend="${active == 'engineers'} ? ' active' : ''"
+       th:href="@{/web/engineers}">
+       Engineers
+    </a>
+
+    <a class="nav-link"
+       th:classappend="${active == 'models'} ? ' active' : ''"
+       th:href="@{/web/models}">
+       AI Models
+    </a>
+
+    <div class="nav-label">MONITORING</div>
+
+    <a class="nav-link"
+       th:classappend="${active == 'usages'} ? ' active' : ''"
+       th:href="@{/web/usages}">
+       Usage History
+    </a>
+
+    <a class="nav-link"
+       th:href="@{/web/usages/new}">
+       + Record Usage
+    </a>
+
+    <div class="nav-label">ARTIFICIAL INTELLIGENCE</div>
+
+    <a class="nav-link"
+       th:classappend="${active == 'assistant'} ? ' active' : ''"
+       th:href="@{/web/assistant}">
+       AI Assistant
+    </a>
+</aside>
+
+</body>
+</html>

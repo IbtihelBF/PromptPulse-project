@@ -1,0 +1,150 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PromptPulse AI Assistant</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="app">
+
+    <aside th:replace="~{fragments :: sidebar('assistant')}"></aside>
+    <main class="main">
+
+        <header class="topbar">
+            <div>
+                <h1>AI Assistant</h1>
+                <p class="subtitle">
+                    Your intelligent assistant for token analytics.
+                </p>
+            </div>
+            <div class="profile">PromptPulse AI</div>
+        </header>
+
+        <div class="chat-layout">
+
+            <!-- CHAT WINDOW -->
+            <section class="chat-panel">
+
+                <div class="chat-header">
+                    <div class="ai-avatar">AI</div>
+                    <div>
+                        <h2>PromptPulse Assistant</h2>
+                        <p>● Ready to help</p>
+                    </div>
+                </div>
+
+                <div class="chat-messages">
+
+                    <div class="message assistant">
+                        <span class="message-label">PROMPTPULSE AI</span>
+                        <div class="message-bubble">
+                            Hello! I'm your PromptPulse assistant.
+
+                            I can help you analyze engineer consumption,
+                            monthly quotas, AI models and usage history.
+
+                            What would you like to know?
+                        </div>
+                    </div>
+
+                    <div class="message user"
+                         th:if="${question != null and !question.isBlank()}">
+                        <span class="message-label">YOU</span>
+                        <div class="message-bubble"
+                             th:text="${question}">
+                        </div>
+                    </div>
+
+                    <div class="message assistant"
+                         th:if="${answer != null}">
+                        <span class="message-label">PROMPTPULSE AI</span>
+                        <div class="message-bubble"
+                             th:text="${answer}">
+                        </div>
+                    </div>
+
+                    <div class="message assistant"
+                         th:if="${error != null}">
+                        <div class="message-bubble"
+                             th:text="${error}">
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- MESSAGE FORM -->
+                <form class="chat-form"
+                      method="post"
+                      th:action="@{/web/assistant}">
+
+                    <input type="hidden"
+                           name="conversationId"
+                           th:value="${conversationId}">
+
+                    <input type="text"
+                           name="question"
+                           placeholder="Ask about engineers, tokens, quotas..."
+                           th:value="${question}"
+                           required>
+
+                    <button type="submit" class="btn">
+                        Send →
+                    </button>
+
+                </form>
+
+            </section>
+
+            <!-- RIGHT PANEL -->
+            <aside class="chat-side">
+
+                <div class="card">
+                    <h3 class="section-title">Suggested questions</h3>
+
+                    <a class="suggestion-link"
+                       th:href="@{/web/assistant(question='Show monthly token consumption for all engineers',conversationId=${conversationId})}">
+                        How many tokens have engineers used?
+                    </a>
+
+                    <a class="suggestion-link"
+                       th:href="@{/web/assistant(question='Which engineers are close to their quota?',conversationId=${conversationId})}">
+                        Who is approaching the quota?
+                    </a>
+
+                    <a class="suggestion-link"
+                       th:href="@{/web/assistant(question='Which AI model is used the most?',conversationId=${conversationId})}">
+                        Which model is used the most?
+                    </a>
+
+                    <a class="suggestion-link"
+                       th:href="@{/web/assistant(question='Give me the latest usage history',conversationId=${conversationId})}">
+                        Show recent usage history.
+                    </a>
+                </div>
+
+                <div class="card">
+                    <h3 class="section-title">About your assistant</h3>
+                    <p class="subtitle">
+                        Powered by Ollama and Qwen3, with MCP database
+                        integration and conversation memory.
+                    </p>
+                    <span class="badge badge-green">Connected interface</span>
+                </div>
+
+            </aside>
+
+        </div>
+
+        <footer class="footer">
+            PromptPulse · AI Usage Management Platform
+        </footer>
+
+    </main>
+</div>
+
+</body>
+</html>

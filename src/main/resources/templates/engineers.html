@@ -1,0 +1,83 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PromptPulse | Engineers</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="app">
+
+    <div th:replace="~{fragments :: sidebar('engineers')}"></div>
+
+    <main class="main">
+
+        <header class="topbar">
+            <div>
+                <h1>Engineers & Quotas</h1>
+                <p class="subtitle">Monthly token consumption by engineer.</p>
+            </div>
+            <div class="profile">Monitoring</div>
+        </header>
+
+        <section class="card">
+            <h2 class="section-title">Engineers performance</h2>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Team</th>
+                        <th>Consumed</th>
+                        <th>Monthly quota</th>
+                        <th>Remaining</th>
+                        <th>Usage</th>
+                        <th>Status</th>
+                    </tr>
+                    </thead>
+
+                    <tbody>
+                    <tr th:each="item : ${quotas}">
+                        <td th:text="${item.engineer.fullName}"></td>
+                        <td th:text="${item.engineer.team}"></td>
+
+                        <td th:text="${item.consumed}"></td>
+
+                        <td th:text="${item.engineer.monthlyTokenLimit}"></td>
+
+                        <td th:text="${item.remaining}"></td>
+
+                        <td>
+                            <span th:text="${#numbers.formatDecimal(item.percentage, 1, 1)} + '%'"></span>
+                            <div class="progress">
+                                <div class="progress-fill"
+                                     th:style="'width:' + ${item.percentage} + '%'">
+                                </div>
+                            </div>
+                        </td>
+
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${item.status == 'Normal'} ? ' badge-green' : ' badge-red'"
+                                  th:text="${item.status}">
+                            </span>
+                        </td>
+                    </tr>
+
+                    <tr th:if="${#lists.isEmpty(quotas)}">
+                        <td colspan="7" class="empty">No engineers available.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer class="footer">PromptPulse · Engineer monitoring</footer>
+
+    </main>
+</div>
+</body>
+</html>

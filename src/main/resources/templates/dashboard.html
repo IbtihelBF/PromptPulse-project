@@ -1,0 +1,229 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PromptPulse | Dashboard</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+
+<body>
+
+<div class="app">
+
+    <div th:replace="~{fragments :: sidebar('dashboard')}"></div>
+
+    <main class="main">
+
+        <!-- Header -->
+        <header class="topbar">
+            <div>
+                <h1>Dashboard</h1>
+                <p class="subtitle">
+                    Monitor your AI token consumption and team activity.
+                </p>
+            </div>
+            <div class="profile">PromptPulse Admin</div>
+        </header>
+
+        <!-- Statistics -->
+        <section class="grid">
+
+            <div class="card stat-card">
+                <div class="stat-label">TOTAL TOKENS THIS MONTH</div>
+                <div class="stat-value"
+                     th:text="${#numbers.formatInteger(totalTokens, 1, 'COMMA')}">0</div>
+                <div class="stat-note">Current month consumption</div>
+            </div>
+
+            <div class="card stat-card">
+                <div class="stat-label">ENGINEERS</div>
+                <div class="stat-value" th:text="${engineerCount}">0</div>
+                <div class="stat-note">Registered engineers</div>
+            </div>
+
+            <div class="card stat-card">
+                <div class="stat-label">AI MODELS</div>
+                <div class="stat-value" th:text="${modelCount}">0</div>
+                <div class="stat-note">Available models</div>
+            </div>
+
+            <div class="card stat-card">
+                <div class="stat-label">USAGE EVENTS</div>
+                <div class="stat-value" th:text="${usageCount}">0</div>
+                <div class="stat-note">Recorded events</div>
+            </div>
+
+        </section>
+
+        <!-- AI Assistant shortcuts -->
+        <section class="card ai-panel">
+
+            <div class="ai-heading">
+                <div>
+                    <span class="ai-eyebrow">INTELLIGENT INSIGHTS</span>
+                    <h2 class="section-title">Ask PromptPulse AI</h2>
+                    <p class="subtitle">
+                        Get instant insights about your team's AI consumption.
+                    </p>
+                </div>
+
+                <div class="ai-icon">✦</div>
+            </div>
+
+            <div class="ai-shortcuts">
+
+                <a class="ai-shortcut"
+                   th:href="@{/web/assistant(question='How many tokens has each engineer used this month?')}">
+
+                    <div class="shortcut-icon purple">▤</div>
+                    <div class="shortcut-content">
+                        <strong>Team consumption</strong>
+                        <span>View monthly token consumption for all engineers.</span>
+                    </div>
+                    <span class="shortcut-arrow">→</span>
+                </a>
+
+                <a class="ai-shortcut"
+                   th:href="@{/web/assistant(question='Which engineers are close to their monthly quota?')}">
+
+                    <div class="shortcut-icon orange">◉</div>
+                    <div class="shortcut-content">
+                        <strong>Quota monitoring</strong>
+                        <span>Identify engineers approaching their token limits.</span>
+                    </div>
+                    <span class="shortcut-arrow">→</span>
+                </a>
+
+                <a class="ai-shortcut"
+                   th:href="@{/web/assistant(question='Give me a summary of AI model usage.')}">
+
+                    <div class="shortcut-icon green">✧</div>
+                    <div class="shortcut-content">
+                        <strong>AI model insights</strong>
+                        <span>Understand how your AI models are being used.</span>
+                    </div>
+                    <span class="shortcut-arrow">→</span>
+                </a>
+
+            </div>
+
+            <a class="ai-main-link" th:href="@{/web/assistant}">
+                Open AI Assistant <span>→</span>
+            </a>
+
+        </section>
+
+        <!-- Engineers overview -->
+        <section class="card">
+
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Engineers overview</h2>
+                    <p class="subtitle">Your registered team members.</p>
+                </div>
+
+                <a class="btn btn-secondary" th:href="@{/web/engineers}">
+                    View engineers
+                </a>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Engineer</th>
+                        <th>Team</th>
+                        <th>Monthly quota</th>
+                        <th>Account</th>
+                    </tr>
+                    </thead>
+
+                    <tbody>
+                    <tr th:each="engineer : ${engineers}">
+                        <td>
+                            <strong th:text="${engineer.fullName}"></strong>
+                        </td>
+
+                        <td th:text="${engineer.team}"></td>
+
+                        <td th:text="${#numbers.formatInteger(engineer.monthlyTokenLimit, 1, 'COMMA')}"></td>
+
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${engineer.active} ? ' badge-green' : ' badge-red'"
+                                  th:text="${engineer.active} ? 'Active' : 'Inactive'">
+                            </span>
+                        </td>
+                    </tr>
+
+                    <tr th:if="${#lists.isEmpty(engineers)}">
+                        <td colspan="4" class="empty">
+                            No engineers found.
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <!-- Recent usage -->
+        <section class="card">
+
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Recent usage events</h2>
+                    <p class="subtitle">Latest recorded AI consumption.</p>
+                </div>
+
+                <a class="btn" th:href="@{/web/usages}">
+                    View history
+                </a>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Engineer</th>
+                        <th>Model</th>
+                        <th>Input</th>
+                        <th>Output</th>
+                        <th>Purpose</th>
+                    </tr>
+                    </thead>
+
+                    <tbody>
+                    <tr th:each="usage, stat : ${usages}"
+                        th:if="${stat.index < 5}">
+
+                        <td th:text="${usage.engineer.fullName}"></td>
+                        <td th:text="${usage.model.modelName}"></td>
+                        <td th:text="${usage.inputTokens}"></td>
+                        <td th:text="${usage.outputTokens}"></td>
+                        <td th:text="${usage.purpose}"></td>
+                    </tr>
+
+                    <tr th:if="${#lists.isEmpty(usages)}">
+                        <td colspan="5" class="empty">
+                            No usage events yet.
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <footer class="footer">
+            PromptPulse · AI Token Monitoring Platform
+        </footer>
+
+    </main>
+</div>
+<div th:replace="~{chat-widget :: chatWidget}"></div>
+</body>
+</html>

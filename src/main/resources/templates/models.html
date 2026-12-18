@@ -1,0 +1,55 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PromptPulse | AI Models</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="app">
+
+    <div th:replace="~{fragments :: sidebar('models')}"></div>
+
+    <main class="main">
+
+        <header class="topbar">
+            <div>
+                <h1>AI Models</h1>
+                <p class="subtitle">Explore the language models connected to PromptPulse.</p>
+            </div>
+            <div class="profile">Model catalog</div>
+        </header>
+
+        <section class="grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+
+            <article class="card" th:each="item : ${models}">
+                <div class="stat-label" th:text="${item.provider}">Provider</div>
+
+                <div class="stat-value"
+                     style="font-size:20px"
+                     th:text="${item.modelName}">
+                    Model name
+                </div>
+
+                <p class="subtitle">Language model</p>
+
+                <span class="badge"
+                      th:classappend="${item.active} ? ' badge-green' : ' badge-red'"
+                      th:text="${item.active} ? 'Active' : 'Inactive'">
+                </span>
+            </article>
+
+        </section>
+
+        <div class="card empty" th:if="${#lists.isEmpty(models)}">
+            No AI models registered.
+        </div>
+
+        <footer class="footer">PromptPulse · AI model catalog</footer>
+
+    </main>
+</div>
+</body>
+</html>

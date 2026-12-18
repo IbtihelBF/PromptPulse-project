@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PromptPulse | Usage History</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="app">
+
+    <div th:replace="~{fragments :: sidebar('usages')}"></div>
+
+    <main class="main">
+
+        <header class="topbar">
+            <div>
+                <h1>Usage History</h1>
+                <p class="subtitle">Review all recorded AI token consumption events.</p>
+            </div>
+
+            <a class="btn" th:href="@{/web/usages/new}">
+                + Record Usage
+            </a>
+        </header>
+
+        <div class="alert alert-success"
+             th:if="${success}"
+             th:text="${success}">
+        </div>
+
+        <section class="card">
+
+            <h2 class="section-title">All usage events</h2>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Engineer</th>
+                        <th>Provider</th>
+                        <th>Model</th>
+                        <th>Input tokens</th>
+                        <th>Output tokens</th>
+                        <th>Total</th>
+                        <th>Purpose</th>
+                        <th>Date</th>
+                    </tr>
+                    </thead>
+
+                    <tbody>
+                    <tr th:each="usage : ${usages}">
+                        <td th:text="${usage.id}"></td>
+
+                        <td th:text="${usage.engineer.fullName}"></td>
+
+                        <td th:text="${usage.model.provider}"></td>
+
+                        <td th:text="${usage.model.modelName}"></td>
+
+                        <td th:text="${usage.inputTokens}"></td>
+
+                        <td th:text="${usage.outputTokens}"></td>
+
+                        <td th:text="${usage.inputTokens + usage.outputTokens}"></td>
+
+                        <td th:text="${usage.purpose}"></td>
+
+                        <td th:text="${usage.usedAt != null ? #temporals.format(usage.usedAt, 'dd/MM/yyyy HH:mm') : '-'}"></td>
+                    </tr>
+
+                    <tr th:if="${#lists.isEmpty(usages)}">
+                        <td colspan="9" class="empty">No usage history available.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <footer class="footer">PromptPulse · Usage monitoring</footer>
+
+    </main>
+</div>
+</body>
+</html>

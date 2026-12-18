@@ -1,0 +1,127 @@
+<div th:fragment="chatWidget" class="floating-chat">
+
+    <input type="checkbox"
+           id="chat-toggle"
+           class="chat-toggle"
+           th:checked="${chatOpen == true}">
+
+    <label for="chat-toggle" class="chat-launcher">
+        <span class="launcher-icon">✦</span>
+        <span class="launcher-text">Ask AI</span>
+        <span class="launcher-dot"></span>
+    </label>
+
+    <section class="floating-chat-window">
+
+        <header class="floating-chat-header">
+
+            <div class="floating-ai-avatar">AI</div>
+
+            <div class="floating-chat-info">
+                <h3>PromptPulse AI</h3>
+                <p>
+                    <span class="online-dot"></span>
+                    Online · Ready to help
+                </p>
+            </div>
+
+            <label for="chat-toggle"
+                   class="chat-close"
+                   title="Close chat">×</label>
+
+        </header>
+
+        <div class="floating-chat-messages">
+
+            <div class="floating-message assistant">
+                <div class="floating-message-avatar">AI</div>
+
+                <div class="floating-message-content">
+                    <span class="floating-message-name">
+                        PROMPTPULSE AI
+                    </span>
+
+                    <div class="floating-message-bubble">
+                        Hello! I'm your PromptPulse assistant.
+                        I can help you analyze engineer token
+                        consumption, monthly quotas and AI model usage.
+                    </div>
+                </div>
+            </div>
+
+            <div class="floating-message user"
+                 th:if="${question != null and !question.isBlank()}">
+
+                <div class="floating-message-content">
+                    <span class="floating-message-name">YOU</span>
+
+                    <div class="floating-message-bubble"
+                         th:text="${question}">
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="floating-message assistant"
+                 th:if="${answer != null}">
+
+                <div class="floating-message-avatar">AI</div>
+
+                <div class="floating-message-content">
+                    <span class="floating-message-name">
+                        PROMPTPULSE AI
+                    </span>
+
+                    <div class="floating-message-bubble"
+                         th:text="${answer}">
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="floating-message assistant"
+                 th:if="${error != null}">
+
+                <div class="floating-message-avatar">!</div>
+
+                <div class="floating-message-content">
+                    <span class="floating-message-name">SYSTEM</span>
+
+                    <div class="floating-message-bubble error-bubble"
+                         th:text="${error}">
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <form class="floating-chat-form"
+              method="post"
+              th:action="@{/web/assistant}">
+
+            <input type="hidden"
+                   name="conversationId"
+                   th:value="${conversationId}">
+
+            <input type="text"
+                   name="question"
+                   placeholder="Ask PromptPulse AI..."
+                   th:value="${draftQuestion}"
+                   autocomplete="off"
+                   required>
+
+            <button type="submit"
+                    class="floating-send-btn">
+                ➤
+            </button>
+
+        </form>
+
+        <div class="floating-chat-footer">
+            Powered by Ollama · Qwen3 · MCP
+        </div>
+
+    </section>
+
+</div>
