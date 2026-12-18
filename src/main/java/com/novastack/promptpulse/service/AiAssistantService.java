@@ -1,9 +1,8 @@
-
 package com.novastack.promptpulse.service;
-
+import java.text.Normalizer;
+import java.text.NumberFormat;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
-import java.text.NumberFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -23,22 +22,17 @@ import reactor.core.scheduler.Schedulers;
 
 @Service
 public class AiAssistantService {
+
     private final ChatClient chatClient;
     private final EngineerRepository engineerRepository;
     private final UsageLogRepository usageRepository;
     private static final double QUOTA_WARNING_PERCENTAGE = 80.0;
-
-    public AiAssistantService(
-            ChatModel chatModel,
-            SessionService sessionService,
-            SyncMcpToolCallbackProvider mcpTools,
-            EngineerRepository engineerRepository,
-            UsageLogRepository usageRepository) {
-
+    
+    public AiAssistantService( ChatModel chatModel, SessionService sessionService, SyncMcpToolCallbackProvider mcpTools,  EngineerRepository engineerRepository, UsageLogRepository usageRepository) {
         this.engineerRepository = engineerRepository;
         this.usageRepository = usageRepository;
-
         this.chatClient = ChatClient.builder(chatModel)
+
             .defaultSystem("""
                 You are PromptPulse AI, an assistant for monitoring
                 AI token consumption, engineers, quotas and AI models.
@@ -58,18 +52,30 @@ public class AiAssistantService {
                 For general questions, answer normally.
                 For database questions, use actual retrieved data.
                 """)
+
             .defaultTools(mcpTools)
+
             .defaultAdvisors(
                 SessionAdvisors.builder(sessionService).build()
             )
+
             .build();
     }
 
-
     public String ask(String question, String conversationId) {
+
         validateRequest(question, conversationId);
 
-        String normalized = question.toLowerCase(Locale.ROOT);
+        String normalized = normalizeText(question);
+
+        if (isIndividualUsageQuestion(normalized)) {
+            Engineer engineer = findEngineerMentioned(normalized);
+
+            if (engineer != null) {
+                return getEngineerMonthlyUsage(engineer);
+            }
+        }
+
         if (isTeamUsageQuestion(normalized)) {
             return getAllEngineersUsage();
         }
@@ -91,27 +97,81 @@ public class AiAssistantService {
             .content();
     }
 
+    private String normalizeText(String text) {
+
+        return Normalizer.normalize(text, Normalizer.Form.NFD)
+            .replaceAll("\\p{M}", "")
+            .toLowerCase(Locale.ROOT)
+            .replaceAll("\\s+", " ")
+            .trim();
+    }
+
+    private boolean isIndividualUsageQuestion(String question) {
+
+        if (isQuotaQuestion(question)) {
+            return false;
+        }
+
+        return question.contains("how many tokens") || question.contains("how much token") || question.contains("token consumption") || question.contains("tokens used")  || question.contains("tokens has") || question.contains("consumed this month") || question.contains("used this month") || question.contains("usage this month");
+    }
+
+    private Engineer findEngineerMentioned(String question) {
+
+        List<Engineer> engineers = engineerRepository.findAll();
+
+        for (Engineer engineer : engineers) {
+
+            if (engineer.getFullName() == null) {
+                continue;
+            }
+
+            String normalizedName =
+                normalizeText(engineer.getFullName());
+
+            if (question.contains(normalizedName)) {
+                return engineer;
+            }
+        }
+
+        return null;
+    }
+
+    private String getEngineerMonthlyUsage(Engineer engineer) {
+        YearMonth currentMonth = YearMonth.now();
+        LocalDateTime start = currentMonth.atDay(1).atStartOfDay();
+        
+        LocalDateTime end =currentMonth.plusMonths(1)
+                .atDay(1).atStartOfDay();
+
+        Long result = usageRepository.calculateMonthlyConsumedTokens(
+                engineer.getId(),
+                start,
+                end
+            );
+
+        long consumed = result == null ? 0L : result;
+        return engineer.getFullName()  + " has used " + formatNumber(consumed) + " tokens this month.";
+    }
+
     private boolean isTeamUsageQuestion(String question) {
         return question.contains("each engineer") || question.contains("all engineers") || question.contains("every engineer") || question.contains("team consumption") || question.contains("engineers usage") || question.contains("engineer consumption") || question.contains("team usage");
     }
 
     private boolean isQuotaQuestion(String question) {
-        return question.contains("close to their quota")|| question.contains("near their quota")  || question.contains("approaching their quota")|| question.contains("monthly quota") || question.contains("quota limit") || question.contains("near quota") || question.contains("quota");
+
+        return question.contains("close to their quota") || question.contains("near their quota") || question.contains("approaching their quota") || question.contains("monthly quota") || question.contains("quota limit") || question.contains("near quota") || question.contains("quota");
     }
 
     private boolean isModelSummaryQuestion(String question) {
-        return question.contains("model usage")  || question.contains("usage by model")  || question.contains("ai model")  || question.contains("models usage") || question.contains("summary of model");
+        return question.contains("model usage") || question.contains("usage by model")  || question.contains("ai model") || question.contains("models usage") || question.contains("summary of model");
     }
 
     private String getAllEngineersUsage() {
 
         YearMonth currentMonth = YearMonth.now();
+        LocalDateTime start =currentMonth.atDay(1).atStartOfDay();
 
-        LocalDateTime start =
-            currentMonth.atDay(1).atStartOfDay();
-
-        LocalDateTime end =
-            currentMonth.plusMonths(1)
+        LocalDateTime end = currentMonth.plusMonths(1)
                 .atDay(1).atStartOfDay();
 
         List<Engineer> engineers = engineerRepository.findAll();
@@ -121,7 +181,6 @@ public class AiAssistantService {
         }
 
         StringBuilder response = new StringBuilder();
-
         response.append("Monthly token consumption for ")
             .append(currentMonth)
             .append(":\n\n");
@@ -129,14 +188,14 @@ public class AiAssistantService {
         long grandTotal = 0;
         for (Engineer engineer : engineers) {
 
-            Long result =
-                usageRepository.calculateMonthlyConsumedTokens(
-                    engineer.getId(), start, end
+            Long result = usageRepository.calculateMonthlyConsumedTokens(
+                    engineer.getId(),
+                    start,
+                    end
                 );
 
             long consumed = result == null ? 0L : result;
             grandTotal += consumed;
-
             response.append("- ")
                 .append(engineer.getFullName())
                 .append(": ")
@@ -155,11 +214,9 @@ public class AiAssistantService {
 
         YearMonth currentMonth = YearMonth.now();
 
-        LocalDateTime start =
-            currentMonth.atDay(1).atStartOfDay();
+        LocalDateTime start = currentMonth.atDay(1).atStartOfDay();
 
-        LocalDateTime end =
-            currentMonth.plusMonths(1)
+        LocalDateTime end = currentMonth.plusMonths(1)
                 .atDay(1).atStartOfDay();
 
         List<Engineer> engineers = engineerRepository.findAll();
@@ -167,19 +224,16 @@ public class AiAssistantService {
         if (engineers.isEmpty()) {
             return "No engineers are registered in the database.";
         }
-
         StringBuilder response = new StringBuilder();
 
-        response.append(
-            "Engineers using at least 80% of their monthly quota:\n\n"
-        );
+        response.append( "Engineers using at least 80% of their monthly quota:\n\n");
 
         boolean found = false;
         for (Engineer engineer : engineers) {
-
-            Long result =
-                usageRepository.calculateMonthlyConsumedTokens(
-                    engineer.getId(), start, end
+            Long result = usageRepository.calculateMonthlyConsumedTokens(
+                    engineer.getId(),
+                    start,
+                    end
                 );
 
             long consumed = result == null ? 0L : result;
@@ -191,12 +245,9 @@ public class AiAssistantService {
             }
 
             double percentage = consumed * 100.0 / quota;
-
             long remaining = Math.max(0L, quota - consumed);
-
             if (percentage >= QUOTA_WARNING_PERCENTAGE) {
                 found = true;
-
                 response.append("- ")
                     .append(engineer.getFullName())
                     .append("\n  Consumed: ")
@@ -209,42 +260,41 @@ public class AiAssistantService {
                     .append(" tokens")
                     .append("\n  Quota usage: ")
                     .append(String.format(
-                        Locale.US, "%.1f%%", percentage
+                        Locale.US,
+                        "%.1f%%",
+                        percentage
                     ))
                     .append("\n\n");
             }
         }
 
         if (!found) {
-            response.append(
-                "No engineers have reached 80% of their monthly quota."
-            );
+            response.append( "No engineers have reached 80% of their monthly quota." );
         }
 
-        response.append(
-            "\nThe warning threshold is 80% of the monthly quota."
-        );
+        response.append( "\nThe warning threshold is 80% of the monthly quota." );
 
         return response.toString();
     }
+
     private String getModelUsageSummary() {
+
         YearMonth currentMonth = YearMonth.now();
 
-        LocalDateTime start =  currentMonth.atDay(1).atStartOfDay();
+        LocalDateTime start = currentMonth.atDay(1).atStartOfDay();
 
         LocalDateTime end = currentMonth.plusMonths(1)
                 .atDay(1).atStartOfDay();
 
-        List<UsageLog> usages =  usageRepository.findAllByOrderByUsedAtDesc();
+        List<UsageLog> usages = usageRepository.findAllByOrderByUsedAtDesc();
 
-        Map<String, long[]> modelTotals =
-            new LinkedHashMap<>();
+        Map<String, long[]> modelTotals = new LinkedHashMap<>();
 
         for (UsageLog usage : usages) {
-
             if (usage.getUsedAt() == null
                     || usage.getUsedAt().isBefore(start)
                     || !usage.getUsedAt().isBefore(end)) {
+
                 continue;
             }
 
@@ -264,7 +314,8 @@ public class AiAssistantService {
 
             String key = provider + " - " + modelName;
             long[] totals = modelTotals.computeIfAbsent(
-                key, k -> new long[3]
+                key,
+                k -> new long[3]
             );
 
             Long input = usage.getInputTokens();
@@ -275,11 +326,11 @@ public class AiAssistantService {
         }
 
         if (modelTotals.isEmpty()) {
-            return "No AI model usage records were found for "
-                + currentMonth + ".";
+            return "No AI model usage records were found for " + currentMonth + ".";
         }
 
         StringBuilder response = new StringBuilder();
+
         response.append("AI model usage summary for ")
             .append(currentMonth)
             .append(":\n\n");
@@ -289,9 +340,7 @@ public class AiAssistantService {
         long grandEvents = 0;
 
         for (Map.Entry<String, long[]> entry : modelTotals.entrySet()) {
-
             long[] totals = entry.getValue();
-
             long totalTokens = totals[0] + totals[1];
 
             grandInput += totals[0];
@@ -325,7 +374,9 @@ public class AiAssistantService {
     }
 
     private String formatNumber(long value) {
-        return NumberFormat.getIntegerInstance(Locale.US)
+
+        return NumberFormat
+            .getIntegerInstance(Locale.US)
             .format(value);
     }
 
@@ -334,6 +385,7 @@ public class AiAssistantService {
             String conversationId) {
 
         if (question == null || question.isBlank()) {
+
             throw new IllegalArgumentException(
                 "Question must not be empty."
             );
@@ -346,14 +398,23 @@ public class AiAssistantService {
         }
     }
 
-    public Flux<String> askStream(  String question,String conversationId) {
+    public Flux<String> askStream(
+            String question,
+            String conversationId) {
 
         validateRequest(question, conversationId);
+
         return Flux.defer(() -> {
 
-            String normalized = question.toLowerCase(Locale.ROOT);
+            String normalized = normalizeText(question);
+            if (isIndividualUsageQuestion(normalized)
+                    && findEngineerMentioned(normalized) != null) {
 
-            if (isTeamUsageQuestion(normalized) || isQuotaQuestion(normalized) || isModelSummaryQuestion(normalized)) {
+                return Flux.just(ask(question, conversationId));
+            }
+
+            if (isTeamUsageQuestion(normalized)  || isQuotaQuestion(normalized)|| isModelSummaryQuestion(normalized)) {
+
                 return Flux.just(ask(question, conversationId));
             }
 
